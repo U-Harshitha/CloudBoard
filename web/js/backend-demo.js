@@ -10,7 +10,7 @@ let clips = [
   { id: "c4", text: "Meeting notes:\n• Ship v1 on Friday\n• Ctrl+Alt+C to cloud-copy, Ctrl+Alt+V to cloud-paste\n• Collect feedback from beta users", deviceId: "ext", deviceName: "Windows · Chrome", deviceType: "extension", createdAt: now - 26 * 60 * min },
 ];
 let devices = [
-  { id: "phone", name: "Pixel 8", type: "web", platform: "Android", push: true, updatedAt: now - 2 * min },
+  { id: "phone", name: "Pixel 8", type: "phone", platform: "Android", push: true, updatedAt: now - 2 * min },
   { id: "ext", name: "Windows · Chrome", type: "extension", platform: "Windows", push: true, updatedAt: now - 26 * min },
 ];
 let tokens = [{ id: "t1", kind: "shortcut", label: "iPad Shortcut", createdAt: now - 5 * 24 * 60 * min, lastUsedAt: now - 3 * 60 * min }];

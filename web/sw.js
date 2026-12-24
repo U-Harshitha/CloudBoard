@@ -1,7 +1,7 @@
 // CloudBoard service worker: receives web-push messages for new clips and
 // turns them into notifications with a "Copy" action.
-const SHELL = "cloudboard-shell-v1";
-const SHELL_FILES = ["/", "/index.html", "/styles.css", "/js/app.js", "/manifest.webmanifest", "/icons/icon.svg"];
+const SHELL = "cloudboard-shell-v2";
+const SHELL_FILES = ["/", "/index.html", "/styles.css", "/js/app.js", "/manifest.webmanifest", "/icons/icon.svg", "/fonts/barlow-condensed-700-latin.woff2", "/fonts/barlow-400-latin.woff2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).catch(() => {}));

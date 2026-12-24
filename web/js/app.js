@@ -103,6 +103,67 @@ function timeAgo(ms) {
   return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+// Split-flap cells: each character sits on its own flap. With animate, the
+// characters cycle through a few letters before settling, like a station board.
+const FLAP_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function setFlaps(node, text, { animate = false } = {}) {
+  const chars = [...String(text || "").toUpperCase()];
+  node.setAttribute("aria-label", text || "");
+  node.replaceChildren(
+    ...chars.map((ch) => {
+      const c = document.createElement("span");
+      c.className = ch === " " ? "c sp" : "c";
+      c.setAttribute("aria-hidden", "true");
+      c.textContent = ch === " " ? "" : ch;
+      return c;
+    }),
+  );
+  if (!animate || reduceMotion.matches) return node;
+  [...node.children].forEach((c, i) => {
+    if (c.classList.contains("sp")) return;
+    const final = c.textContent;
+    let turns = 3 + (i % 4);
+    const tick = () => {
+      if (!c.isConnected) return;
+      c.classList.remove("flip");
+      void c.offsetWidth;
+      c.classList.add("flip");
+      c.textContent = turns-- > 0 ? FLAP_CHARS[(Math.random() * FLAP_CHARS.length) | 0] : final;
+      if (turns >= 0) setTimeout(tick, 70);
+    };
+    setTimeout(tick, i * 45);
+  });
+  return node;
+}
+
+function flaps(text, opts) {
+  return setFlaps(el("span", { class: "flaps" }), text, opts);
+}
+
+document.querySelectorAll("[data-flap]").forEach((n) => setFlaps(n, n.dataset.flap));
+
+// Board time: today shows the clock time, older clips show the date.
+function boardTime(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "YDAY";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).replace(".", "");
+}
+
+function startClock() {
+  const node = $("#clock");
+  const draw = () => setFlaps(node, new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
+  draw();
+  setInterval(draw, 15000);
+}
+startClock();
+
 let toastTimer;
 function toast(message, { error = false, ok = false } = {}) {
   const t = $("#toast");
@@ -188,7 +249,10 @@ backend.onAuth((user) => {
   $("#boot").hidden = true;
   $("#signin").hidden = !!user;
   $("#app").hidden = !user;
-  if (!user) return;
+  if (!user) {
+    document.querySelectorAll("#signin .signin-title [data-flap]").forEach((n) => setFlaps(n, n.dataset.flap, { animate: true }));
+    return;
+  }
   renderAccount();
   startApp();
 });
@@ -344,7 +408,7 @@ $("#search-input").addEventListener("input", (e) => {
 function renderClips(initial = false) {
   const list = $("#clip-list");
   if (state.clips === null) {
-    list.replaceChildren(...[0, 1, 2].map(() => el("li", { class: "skeleton" })));
+    list.replaceChildren(...[0, 1, 2].map(() => el("li", { class: "skeleton", "aria-hidden": "true" })));
     $("#empty").hidden = true;
     $("#clip-count").textContent = "";
     return;
@@ -354,9 +418,14 @@ function renderClips(initial = false) {
   $("#empty").hidden = state.clips.length > 0;
   list.replaceChildren(...clips.map((c) => clipItem(c, !initial && !state.seen.has(c.id))));
   if (state.filter && !clips.length && state.clips.length) {
-    list.append(el("li", { class: "empty" }, el("p", { text: "No clips match your search." })));
+    list.append(el("li", { class: "no-match", text: `No clips match "${state.filter}".` }));
   }
   state.clips.forEach((c) => state.seen.add(c.id));
+}
+
+// The newest clip from another device, arrived in the last 10 minutes, wears the NEW lamp.
+function isFresh(clip) {
+  return clip.deviceId !== device.id && Date.now() - (clip.createdAt || 0) < 10 * 60 * 1000;
 }
 
 function clipItem(clip, isNew) {
@@ -398,19 +467,20 @@ function clipItem(clip, isNew) {
   );
 
   const textEl = el("p", { class: "clip-text" + (looksLikeCode(clip.text) ? " mono" : "") }, renderRichText(clip.text));
+  const fromName = mine ? "This device" : clip.deviceName || "Unknown device";
+  const fromFlaps = flaps(fromName.length > 14 ? fromName.slice(0, 13) + "…" : fromName, { animate: isNew });
+  if (mine) fromFlaps.classList.add("mine");
+  fromFlaps.title = fromName;
+  const timeFlaps = flaps(boardTime(clip.createdAt), { animate: isNew });
+  timeFlaps.dataset.ts = clip.createdAt;
+  timeFlaps.title = timeAgo(clip.createdAt);
+  const fresh = state.clips && state.clips[0] && state.clips[0].id === clip.id && isFresh(clip);
   const li = el(
     "li",
-    { class: "clip" + (isNew ? " is-new" : ""), tabindex: "0", title: "Click to copy" },
+    { class: "row" + (fresh ? " is-new" : ""), tabindex: "0", "aria-label": `Clip from ${fromName}, ${timeAgo(clip.createdAt)}. Press Enter to copy.` },
+    el("span", { class: "from" }, fromFlaps),
     textEl,
-    el(
-      "div",
-      { class: "clip-meta" },
-      icon(iconForType(clip.deviceType)),
-      mine ? el("span", { class: "you", text: "This device" }) : el("span", { text: clip.deviceName || "Unknown device" }),
-      el("span", { class: "dot", text: "·" }),
-      el("time", { "data-ts": clip.createdAt, text: timeAgo(clip.createdAt) }),
-    ),
-    el("div", { class: "clip-actions" }, del, copyBtn),
+    el("span", { class: "when" }, el("span", { class: "when-stack" }, timeFlaps, fresh ? el("span", { class: "lamp", text: "New" }) : null), el("span", { class: "actions" }, del, copyBtn)),
   );
   li.addEventListener("click", doCopy);
   li.addEventListener("keydown", (e) => {
@@ -421,7 +491,12 @@ function clipItem(clip, isNew) {
 }
 
 setInterval(() => {
-  document.querySelectorAll("time[data-ts]").forEach((t) => (t.textContent = timeAgo(Number(t.dataset.ts))));
+  document.querySelectorAll(".flaps[data-ts]").forEach((t) => {
+    const ts = Number(t.dataset.ts);
+    const label = boardTime(ts);
+    if (t.getAttribute("aria-label") !== label) setFlaps(t, label);
+    t.title = timeAgo(ts);
+  });
 }, 30000);
 
 // ---------------------------------------------------------------------------
@@ -617,30 +692,42 @@ function renderDevices() {
   list.replaceChildren(
     ...devices.map((d) => {
       const isThis = d.id === device.id;
-      const sub = [d.type === "extension" ? "Browser extension" : d.platform, d.push ? "notifications on" : "notifications off", d.updatedAt ? `active ${timeAgo(d.updatedAt)}` : null]
-        .filter(Boolean)
-        .join(" · ");
+      const kind = d.type === "extension" ? "Browser extension" : d.platform || "";
       return el(
         "li",
-        {},
-        el("div", { class: "glyph" }, icon(iconForType(d.type))),
-        el("div", { class: "row-main" }, el("strong", { text: d.name || "Unnamed device" }), el("span", { text: sub })),
-        isThis ? el("span", { class: "pill", text: "This device" }) : null,
-        !isThis
-          ? el(
-              "button",
-              {
-                class: "icon-btn",
-                title: "Remove device",
-                "aria-label": `Remove ${d.name}`,
-                onclick: async () => {
-                  if (!confirm(`Remove "${d.name}"? It will stop receiving popups.`)) return;
-                  await backend.removeDevice(d.id).catch((err) => toast(err.message, { error: true }));
-                },
-              },
-              icon("trash"),
-            )
-          : null,
+        { class: "row" },
+        el(
+          "div",
+          { class: "dev" },
+          icon(iconForType(d.type)),
+          el("div", { class: "dev-main" }, el("strong", { text: d.name || "Unnamed device" }), el("span", { text: kind })),
+          isThis ? el("span", { class: "pill", text: "This device" }) : null,
+        ),
+        el("span", { class: "state" + (d.push ? " on" : ""), text: d.push ? "On" : "Off" }),
+        el(
+          "span",
+          { class: "when" },
+          el("span", { class: "when-col" }, flaps(d.updatedAt ? boardTime(d.updatedAt) : "")),
+          el(
+            "span",
+            { class: "actions" },
+            !isThis
+              ? el(
+                  "button",
+                  {
+                    class: "icon-btn delete",
+                    title: "Remove device",
+                    "aria-label": `Remove ${d.name}`,
+                    onclick: async () => {
+                      if (!confirm(`Remove "${d.name}"? It will stop receiving popups.`)) return;
+                      await backend.removeDevice(d.id).catch((err) => toast(err.message, { error: true }));
+                    },
+                  },
+                  icon("trash"),
+                )
+              : el("span", { style: "width:36px" }),
+          ),
+        ),
       );
     }),
   );
@@ -658,13 +745,17 @@ async function loadKeys() {
       ...keys.map((k) =>
         el(
           "li",
-          {},
-          el("div", { class: "glyph" }, icon(k.kind === "extension" ? "puzzle" : "bolt")),
+          { class: "row key-row" },
           el(
             "div",
-            { class: "row-main" },
+            { class: "dev" },
+            icon(k.kind === "extension" ? "puzzle" : "bolt"),
+            el(
+            "div",
+            { class: "dev-main" },
             el("strong", { text: k.label }),
-            el("span", { text: [`created ${timeAgo(k.createdAt)}`, k.lastUsedAt ? `used ${timeAgo(k.lastUsedAt)}` : "never used"].join(" · ") }),
+            el("span", { text: [`Created ${timeAgo(k.createdAt)}`, k.lastUsedAt ? `used ${timeAgo(k.lastUsedAt)}` : "never used"].join(" · ") }),
+            ),
           ),
           el(
             "button",

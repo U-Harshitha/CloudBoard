@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>CloudBoard</title>
   <meta name="description" content="Copy on one device, paste on another. Your personal cloud clipboard." />
-  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#1b1e22" />
+  <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="CloudBoard" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -41,136 +40,168 @@
   </svg>
 
   <!-- Loading -->
-  <div id="boot" class="boot"><svg class="boot-logo"><use href="#i-logo"/></svg></div>
+  <div id="boot" class="boot" aria-label="Loading"><span class="flaps flaps-lg" data-flap="CLOUDBOARD"></span></div>
 
   <!-- Sign in -->
   <section id="signin" class="signin" hidden>
-    <div class="signin-card">
-      <div class="brand brand-lg"><svg><use href="#i-logo"/></svg><span>CloudBoard</span></div>
-      <h1>Copy here.<br/><span class="grad">Paste anywhere.</span></h1>
-      <p class="lead">One clipboard for your phone, tablet and laptop. Press <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd> to send something to the cloud, and it pops up on every other device, ready to paste.</p>
-      <button id="signin-btn" class="btn btn-google"><svg><use href="#i-google"/></svg>Continue with Google</button>
-      <p class="fine">Your clips are private to your account. Only the last 50 are kept.</p>
-      <div class="signin-devices" aria-hidden="true">
-        <span><svg><use href="#i-laptop"/></svg>Windows &amp; Mac</span>
-        <span><svg><use href="#i-phone"/></svg>Android</span>
-        <span><svg><use href="#i-tablet"/></svg>iPhone &amp; iPad</span>
+    <div class="signin-inner">
+      <header class="signin-top">
+        <span class="wordmark">CloudBoard</span>
+      </header>
+      <h1 class="signin-title">
+        <span class="flaps flaps-xl" data-flap="COPY HERE."></span>
+        <span class="flaps flaps-xl" data-flap="PASTE ANYWHERE."></span>
+      </h1>
+      <p class="lead">One clipboard for your computer, phone and tablet. Press <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd> to send what you've selected, and it arrives on every other device, ready to paste.</p>
+      <div class="signin-actions">
+        <button id="signin-btn" class="btn btn-google"><svg><use href="#i-google"/></svg>Continue with Google</button>
+        <p class="fine">Your clips are private to your account. Only the last 50 are kept.</p>
       </div>
+      <figure class="sample-board" aria-label="Example of the clip board">
+        <div class="board-head" aria-hidden="true"><span>From</span><span>Clip</span><span>Time</span></div>
+        <ul class="board sample" aria-hidden="true">
+          <li class="row is-new"><span class="from"><span class="flaps" data-flap="PIXEL 8"></span></span><span class="clip-text">maps.app.goo.gl/Xr7d2 · dinner at 8</span><span class="when"><span class="flaps" data-flap="09:41"></span><span class="lamp">New</span></span></li>
+          <li class="row"><span class="from"><span class="flaps" data-flap="WINDOWS"></span></span><span class="clip-text">Booking ref QX7-4L2, seat 14C</span><span class="when"><span class="flaps" data-flap="09:15"></span></span></li>
+          <li class="row"><span class="from"><span class="flaps" data-flap="IPAD"></span></span><span class="clip-text">Notes for Thursday: send the draft to Priya first</span><span class="when"><span class="flaps" data-flap="08:02"></span></span></li>
+        </ul>
+        <figcaption>Example clips</figcaption>
+      </figure>
+      <ul class="platforms">
+        <li><svg><use href="#i-laptop"/></svg>Windows &amp; Mac</li>
+        <li><svg><use href="#i-phone"/></svg>Android</li>
+        <li><svg><use href="#i-tablet"/></svg>iPhone &amp; iPad</li>
+      </ul>
     </div>
   </section>
 
   <!-- App -->
   <div id="app" class="app" hidden>
     <header class="topbar">
-      <div class="brand"><svg><use href="#i-logo"/></svg><span>CloudBoard</span></div>
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="clips" aria-selected="true">Clips</button>
-        <button role="tab" data-tab="devices" aria-selected="false">Devices</button>
-      </nav>
-      <div class="account">
-        <button id="account-btn" class="avatar" aria-haspopup="menu" aria-label="Account"></button>
-        <div id="account-menu" class="menu" role="menu" hidden>
-          <div class="menu-head"><strong id="account-name"></strong><span id="account-email"></span></div>
-          <button id="signout-btn" role="menuitem">Sign out</button>
+      <div class="topbar-inner">
+        <span class="wordmark">CloudBoard</span>
+        <nav class="tabs" role="tablist" aria-label="Sections">
+          <button role="tab" data-tab="clips" aria-selected="true">Clips</button>
+          <button role="tab" data-tab="devices" aria-selected="false">Devices</button>
+        </nav>
+        <div class="topbar-right">
+          <span id="clock" class="flaps clock" aria-hidden="true"></span>
+          <div class="account">
+            <button id="account-btn" class="avatar" aria-haspopup="menu" aria-label="Account"></button>
+            <div id="account-menu" class="menu" role="menu" hidden>
+              <div class="menu-head"><strong id="account-name"></strong><span id="account-email"></span></div>
+              <button id="signout-btn" role="menuitem">Sign out</button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
 
-    <div id="demo-banner" class="demo-banner" hidden>
-      <svg><use href="#i-bolt"/></svg><span><strong>Demo mode.</strong> Data stays in this tab. Add your Firebase config in <code>web/js/firebase-config.js</code> to go live.</span>
+    <div id="demo-banner" class="notice notice-demo" hidden>
+      <div class="notice-inner"><span class="tag">Demo</span><span>Clips stay in this tab. Add your Firebase settings in <code>web/js/firebase-config.js</code> to go live.</span></div>
     </div>
 
     <main>
       <!-- Clips view -->
       <section id="view-clips" class="view">
-        <div id="notify-banner" class="banner" hidden>
-          <div class="banner-icon"><svg><use href="#i-bell"/></svg></div>
-          <div class="banner-text">
-            <strong>Get a popup when you copy elsewhere</strong>
-            <span id="notify-banner-sub">Turn on notifications for this device. Tap the notification to copy.</span>
+        <div id="notify-banner" class="notice notice-inline" hidden>
+          <svg class="notice-icon"><use href="#i-bell"/></svg>
+          <div class="notice-text">
+            <strong>Get a popup when you send from another device</strong>
+            <span id="notify-banner-sub">Turn on notifications here. Tap the popup to copy.</span>
           </div>
           <button id="notify-banner-btn" class="btn btn-primary btn-sm">Turn on</button>
           <button id="notify-banner-close" class="icon-btn" aria-label="Dismiss"><svg><use href="#i-x"/></svg></button>
         </div>
 
-        <div class="composer">
-          <textarea id="composer-input" rows="3" placeholder="Paste or type something to send to your devices…" aria-label="Clip text"></textarea>
+        <section class="panel composer" aria-labelledby="composer-label">
+          <label id="composer-label" for="composer-input" class="panel-label">Send to your devices</label>
+          <textarea id="composer-input" rows="2" placeholder="Paste or type something…"></textarea>
           <div class="composer-bar">
-            <span class="hint"><kbd>Ctrl</kbd><kbd>Enter</kbd> to send</span>
+            <span class="hint"><kbd>Ctrl</kbd><kbd>Enter</kbd> sends</span>
             <div class="composer-actions">
-              <button id="paste-send-btn" class="btn btn-ghost"><svg><use href="#i-paste"/></svg><span>Send clipboard</span></button>
+              <button id="paste-send-btn" class="btn btn-secondary"><svg><use href="#i-paste"/></svg><span>Send clipboard</span></button>
               <button id="send-btn" class="btn btn-primary" disabled><span>Send</span><svg><use href="#i-send"/></svg></button>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="list-head">
-          <h2>Recent <span id="clip-count" class="count"></span></h2>
-          <label class="search">
-            <svg><use href="#i-search"/></svg>
-            <input id="search-input" type="search" placeholder="Search" aria-label="Search clips" />
-          </label>
-        </div>
-
-        <ul id="clip-list" class="clip-list" aria-live="polite"></ul>
-        <div id="empty" class="empty" hidden>
-          <svg><use href="#i-logo"/></svg>
-          <h3>Nothing here yet</h3>
-          <p>Send your first clip above, or press <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd> on a computer with the extension.</p>
-        </div>
+        <section class="panel board-panel" aria-labelledby="board-title">
+          <div class="panel-head">
+            <h2 id="board-title" class="panel-label">Clips <span id="clip-count" class="count"></span></h2>
+            <label class="search">
+              <svg><use href="#i-search"/></svg>
+              <input id="search-input" type="search" placeholder="Search clips" aria-label="Search clips" />
+            </label>
+          </div>
+          <div class="board-head" aria-hidden="true"><span>From</span><span>Clip</span><span>Time</span></div>
+          <ul id="clip-list" class="board" aria-live="polite"></ul>
+          <div id="empty" class="empty" hidden>
+            <span class="flaps" data-flap="NO CLIPS YET"></span>
+            <p>Type above and press <strong>Send</strong>, or press <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd> on a computer with the extension. Clips from every device land here.</p>
+          </div>
+        </section>
       </section>
 
       <!-- Devices view -->
       <section id="view-devices" class="view" hidden>
-        <div class="card this-device">
-          <div class="card-head">
-            <div class="device-glyph"><svg id="this-device-icon"><use href="#i-laptop"/></svg></div>
-            <div class="grow">
-              <span class="eyebrow">This device</span>
-              <input id="device-name" class="inline-input" maxlength="40" aria-label="Device name" />
-            </div>
+        <section class="panel this-device" aria-labelledby="this-device-label">
+          <span id="this-device-label" class="panel-label">This device</span>
+          <div class="this-device-row">
+            <svg id="this-device-icon" class="device-icon"><use href="#i-laptop"/></svg>
+            <input id="device-name" class="name-input" maxlength="40" aria-label="Device name" />
           </div>
           <div class="setting">
-            <div>
+            <div class="setting-text">
               <strong>Popup notifications</strong>
-              <span id="notify-status" class="muted">Off</span>
+              <span id="notify-status">Off</span>
             </div>
             <button id="notify-toggle" class="switch" role="switch" aria-checked="false" aria-label="Popup notifications"><span></span></button>
           </div>
           <p id="ios-install-hint" class="note" hidden>On iPhone and iPad, notifications only work after you add CloudBoard to your Home Screen: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>, and open it from there.</p>
-        </div>
+        </section>
 
-        <h2 class="section-title">Your devices</h2>
-        <ul id="device-list" class="device-list"></ul>
+        <section class="panel" aria-labelledby="devices-title">
+          <h2 id="devices-title" class="panel-label">Your devices</h2>
+          <div class="board-head board-head-devices" aria-hidden="true"><span>Device</span><span>Popups</span><span>Last seen</span></div>
+          <ul id="device-list" class="board rows"></ul>
+        </section>
 
-        <h2 class="section-title">Connect more</h2>
-        <div class="connect-grid">
-          <div class="card connect">
-            <div class="connect-icon"><svg><use href="#i-puzzle"/></svg></div>
-            <h3>Browser extension</h3>
-            <p>For Windows &amp; Mac. Adds <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd> to cloud-copy and <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>V</kbd> to cloud-paste. Clips from your phone land straight on your clipboard.</p>
-            <button id="connect-ext-btn" class="btn btn-primary" hidden>Connect this browser</button>
-            <p id="ext-missing" class="muted small">Install the CloudBoard extension in Chrome or Edge, then reload this page.</p>
-            <p id="ext-connected" class="ok small" hidden><svg><use href="#i-check"/></svg>This browser is connected</p>
-          </div>
+        <section class="panel" aria-labelledby="connect-title">
+          <h2 id="connect-title" class="panel-label">Connect more</h2>
+          <ul class="connect-list">
+            <li>
+              <svg class="device-icon"><use href="#i-puzzle"/></svg>
+              <div class="connect-text">
+                <strong>Browser extension</strong>
+                <span>For Chrome and Edge on Windows and Mac. <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd> sends your selection, <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>V</kbd> pastes the latest clip, and clips from your phone land straight on your clipboard.</span>
+                <span id="ext-missing" class="sub">Install the CloudBoard extension, then reload this page.</span>
+                <span id="ext-connected" class="sub ok" hidden><svg><use href="#i-check"/></svg>This browser is connected</span>
+              </div>
+              <button id="connect-ext-btn" class="btn btn-primary btn-sm" hidden>Connect this browser</button>
+            </li>
+            <li>
+              <svg class="device-icon"><use href="#i-bolt"/></svg>
+              <div class="connect-text">
+                <strong>iPhone &amp; iPad Shortcut</strong>
+                <span>Send your clipboard from Control Center or the Share sheet, and grab the latest clip with one tap.</span>
+              </div>
+              <button id="shortcut-btn" class="btn btn-secondary btn-sm">Set up Shortcut</button>
+            </li>
+            <li>
+              <svg class="device-icon"><use href="#i-phone"/></svg>
+              <div class="connect-text">
+                <strong>Android</strong>
+                <span>Open this site in Chrome, tap <strong>Install app</strong>, then turn on notifications. Use <strong>Share → CloudBoard</strong> to send text from any app.</span>
+              </div>
+            </li>
+          </ul>
+        </section>
 
-          <div class="card connect">
-            <div class="connect-icon"><svg><use href="#i-bolt"/></svg></div>
-            <h3>iPhone &amp; iPad Shortcut</h3>
-            <p>Send your clipboard from Control Center or the Share sheet, and grab the latest clip with one tap.</p>
-            <button id="shortcut-btn" class="btn btn-ghost">Set up Shortcut</button>
-          </div>
-
-          <div class="card connect">
-            <div class="connect-icon"><svg><use href="#i-phone"/></svg></div>
-            <h3>Android</h3>
-            <p>Open this site in Chrome, tap <strong>Install app</strong>, then turn on notifications. Use <strong>Share → CloudBoard</strong> to send text from any app.</p>
-          </div>
-        </div>
-
-        <h2 class="section-title">Access keys</h2>
-        <p class="muted small keys-intro">Keys let the extension and Shortcuts reach your clips. Revoke one to disconnect that device right away.</p>
-        <ul id="key-list" class="key-list"></ul>
+        <section class="panel" aria-labelledby="keys-title">
+          <h2 id="keys-title" class="panel-label">Access keys</h2>
+          <p class="panel-intro">Keys let the extension and Shortcuts reach your clips. Revoke one to disconnect that device right away.</p>
+          <ul id="key-list" class="board rows"></ul>
+        </section>
       </section>
     </main>
   </div>
@@ -178,11 +209,11 @@
   <!-- Copy sheet (shown when a notification is tapped but the browser needs a tap to copy) -->
   <div id="copy-sheet" class="sheet-backdrop" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="copy-sheet-title">
-      <span class="eyebrow" id="copy-sheet-from"></span>
+      <span class="sheet-from" id="copy-sheet-from"></span>
       <h3 id="copy-sheet-title">Tap to copy</h3>
       <pre id="copy-sheet-text" class="sheet-text"></pre>
       <button id="copy-sheet-btn" class="btn btn-primary btn-block"><svg><use href="#i-copy"/></svg>Copy to clipboard</button>
-      <button id="copy-sheet-close" class="btn btn-ghost btn-block">Close</button>
+      <button id="copy-sheet-close" class="btn btn-secondary btn-block">Close</button>
     </div>
   </div>
 
@@ -191,8 +222,8 @@
     <div class="sheet sheet-wide" role="dialog" aria-modal="true" aria-labelledby="shortcut-title">
       <button class="icon-btn sheet-x" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button>
       <h3 id="shortcut-title">Set up the iOS Shortcut</h3>
-      <p class="muted">Copy this key now. It won't be shown again.</p>
-      <div class="secret"><code id="shortcut-token"></code><button id="shortcut-token-copy" class="btn btn-ghost btn-sm"><svg><use href="#i-copy"/></svg>Copy</button></div>
+      <p class="sheet-sub">Copy this key now. It won't be shown again.</p>
+      <div class="secret"><code id="shortcut-token"></code><button id="shortcut-token-copy" class="btn btn-secondary btn-sm"><svg><use href="#i-copy"/></svg>Copy</button></div>
       <ol class="steps">
         <li><strong>Send to CloudBoard:</strong> in the Shortcuts app, create a shortcut with
           <em>Get Clipboard</em> → <em>Get Contents of URL</em>:

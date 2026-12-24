@@ -145,3 +145,6 @@ functions/.secret.local
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Impeccable reference images (downloaded, not ours)
+.impeccable/reference/
